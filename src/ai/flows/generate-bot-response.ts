@@ -39,13 +39,13 @@ const prompt = ai.definePrompt({
 Continue the conversation.
 
 {{#each history}}
-{{#if (eq role 'user')}}
+{{#if (this.isUser)}}
 User:
 {{#each content}}
 {{{text}}}
 {{/each}}
 {{/if}}
-{{#if (eq role 'model')}}
+{{#if (this.isModel)}}
 Chatter:
 {{#each content}}
 {{{text}}}
@@ -62,7 +62,13 @@ const generateBotResponseFlow = ai.defineFlow(
     outputSchema: GenerateBotResponseOutputSchema,
   },
   async (input) => {
-    const {output} = await prompt(input);
+    const historyWithFlags = input.history.map(item => ({
+      ...item,
+      isUser: item.role === 'user',
+      isModel: item.role === 'model',
+    }));
+    
+    const {output} = await prompt({ history: historyWithFlags });
     return {
         response: output!.response
     };
