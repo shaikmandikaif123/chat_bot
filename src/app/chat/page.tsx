@@ -28,6 +28,24 @@ const initialMessagesData: Omit<Message, 'timestamp' | 'id'>[] = [
     avatar: 'https://picsum.photos/id/1027/100/100',
     name: 'Jane Smith',
   },
+  {
+    text: "Sounds good. I'll send it over in a bit. I'm having some trouble with the responsive layout on smaller screens. Any ideas?",
+    sender: 'me',
+    avatar: 'https://picsum.photos/id/433/100/100',
+    name: 'Alex Doe',
+  },
+  {
+    text: 'For sure. Maybe we can hop on a quick call to debug it together. I'm free in about 30 minutes.',
+    sender: 'other',
+    avatar: 'https://picsum.photos/id/1027/100/100',
+    name: 'Jane Smith',
+  },
+  {
+    text: 'Perfect, that works for me. Speak to you then!',
+    sender: 'me',
+    avatar: 'https://picsum.photos/id/433/100/100',
+    name: 'Alex Doe',
+  },
 ];
 
 const UserStatus = () => (
