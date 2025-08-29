@@ -9,30 +9,24 @@ import { cn } from "@/lib/utils";
 import { format } from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
 
-const initialMessages: Message[] = [
+const initialMessagesData: Omit<Message, 'timestamp' | 'id'>[] = [
   {
-    id: '1',
     text: "Hey Alex! Just wanted to check in. How's the project coming along?",
     sender: 'other',
     avatar: 'https://picsum.photos/id/1027/100/100',
     name: 'Jane Smith',
-    timestamp: format(new Date().setMinutes(new Date().getMinutes() - 5), 'p'),
   },
   {
-    id: '2',
     text: "Hey Jane! It's going well. Just wrapping up the UI for the chat window. The new color scheme looks great.",
     sender: 'me',
     avatar: 'https://picsum.photos/id/433/100/100',
     name: 'Alex Doe',
-    timestamp: format(new Date().setMinutes(new Date().getMinutes() - 4), 'p'),
   },
   {
-    id: '3',
     text: "Awesome! Can't wait to see it. Let me know if you need another pair of eyes on it.",
     sender: 'other',
     avatar: 'https://picsum.photos/id/1027/100/100',
     name: 'Jane Smith',
-    timestamp: format(new Date().setMinutes(new Date().getMinutes() - 3), 'p'),
   },
 ];
 
@@ -59,9 +53,19 @@ const UserStatus = () => (
 );
 
 export default function ChatPage() {
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [isSending, setIsSending] = useState(false);
   const scrollViewportRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const now = new Date();
+    const loadedMessages = initialMessagesData.map((message, index) => ({
+      ...message,
+      id: String(index + 1),
+      timestamp: format(new Date(now.getTime() - (initialMessagesData.length - index) * 60000), 'p')
+    }));
+    setMessages(loadedMessages);
+  }, []);
 
   const scrollToBottom = () => {
     if (scrollViewportRef.current) {
@@ -70,7 +74,9 @@ export default function ChatPage() {
   };
 
   useEffect(() => {
-    scrollToBottom();
+    if (messages.length > 0) {
+      scrollToBottom();
+    }
   }, [messages]);
   
   const handleSendMessage = (text: string) => {
