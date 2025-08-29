@@ -33,26 +33,13 @@ export async function generateBotResponse(input: GenerateBotResponseInput): Prom
 
 const prompt = ai.definePrompt({
   name: 'generateBotResponsePrompt',
-  input: {schema: GenerateBotResponseInputSchema},
+  input: {schema: z.object({ formattedHistory: z.string() })},
   output: {schema: GenerateBotResponseOutputSchema},
   prompt: `You are a friendly and helpful chatbot assistant. Your name is Chatter.
 
 Continue the conversation.
 
-{{#each history}}
-{{#if (eq role "user")}}
-User:
-{{#each content}}
-{{{text}}}
-{{/each}}
-{{/if}}
-{{#if (eq role "model")}}
-Chatter:
-{{#each content}}
-{{{text}}}
-{{/each}}
-{{/if}}
-{{/each}}
+{{{formattedHistory}}}
 `,
 });
 
@@ -63,7 +50,13 @@ const generateBotResponseFlow = ai.defineFlow(
     outputSchema: GenerateBotResponseOutputSchema,
   },
   async (input) => {
-    const {output} = await prompt(input);
+    const formattedHistory = input.history.map(m => {
+      const role = m.role === 'user' ? 'User' : 'Chatter';
+      const text = m.content[0].text;
+      return `${role}:\n${text}`;
+    }).join('\n\n');
+
+    const {output} = await prompt({ formattedHistory });
     return {
         response: output!.response
     };
