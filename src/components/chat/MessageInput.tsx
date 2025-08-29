@@ -4,8 +4,8 @@
 import { generateMessageSuggestions } from '@/ai/flows/generate-message-suggestions';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, SendHorizonal } from 'lucide-react';
-import { FC, useEffect, useState } from 'react';
+import { Loader2, SendHorizonal, ArrowUp } from 'lucide-react';
+import { FC, useEffect, useState, useRef } from 'react';
 
 interface MessageInputProps {
   onSendMessage: (text: string) => void;
@@ -16,6 +16,7 @@ export const MessageInput: FC<MessageInputProps> = ({ onSendMessage, isSending }
   const [input, setInput] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (input.trim().length > 3) {
@@ -54,11 +55,20 @@ export const MessageInput: FC<MessageInputProps> = ({ onSendMessage, isSending }
   };
   
   const handleSuggestionClick = (suggestion: string) => {
-    setInput(prev => (prev.endsWith(' ') ? prev + suggestion : `${prev} ${suggestion}`));
+    onSendMessage(suggestion);
+    setInput('');
+    setSuggestions([]);
   };
 
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+    }
+  }, [input]);
+
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
        {(isLoadingSuggestions || suggestions.length > 0) && (
         <div className="flex flex-wrap items-center gap-2 min-h-[32px]">
           {isLoadingSuggestions && (
@@ -73,20 +83,21 @@ export const MessageInput: FC<MessageInputProps> = ({ onSendMessage, isSending }
               variant="outline"
               size="sm"
               onClick={() => handleSuggestionClick(s)}
-              className="bg-background/50 backdrop-blur-sm"
+              className="bg-input/50"
             >
               {s}
             </Button>
           ))}
         </div>
       )}
-      <div className="relative">
+      <div className="relative flex items-end">
         <Textarea
+          ref={textareaRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Type a message..."
-          className="pr-20 min-h-[40px] resize-none"
+          placeholder="Message Chatter..."
+          className="pr-12 min-h-[48px] max-h-48 resize-none rounded-2xl border-2 border-input bg-input p-3"
           rows={1}
           disabled={isSending}
         />
@@ -94,9 +105,9 @@ export const MessageInput: FC<MessageInputProps> = ({ onSendMessage, isSending }
           onClick={handleSend}
           disabled={!input.trim() || isSending}
           size="icon"
-          className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-12 bg-accent hover:bg-accent/90"
+          className="absolute right-2 bottom-2 h-8 w-8 bg-foreground hover:bg-foreground/90 rounded-lg"
         >
-          {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <SendHorizonal className="h-4 w-4" />}
+          {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
           <span className="sr-only">Send</span>
         </Button>
       </div>

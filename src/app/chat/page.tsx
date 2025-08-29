@@ -9,44 +9,33 @@ import { cn } from "@/lib/utils";
 import { format } from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
 import { generateBotResponse } from "@/ai/flows/generate-bot-response";
+import { Bot } from "lucide-react";
 
-const BotStatus = () => (
-  <div className="flex items-center gap-3">
-    <Avatar>
-      <AvatarImage src="https://picsum.photos/id/1/100/100" alt="Chatter" data-ai-hint="avatar robot" />
-      <AvatarFallback>C</AvatarFallback>
-    </Avatar>
-    <div>
-      <p className="font-semibold text-foreground">Chatter</p>
-      <div className="flex items-center gap-1.5">
-        <span className="relative flex h-2.5 w-2.5">
-          <span className={cn(
-            "absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75",
-            "animate-ping"
-          )}></span>
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-green-500"></span>
-        </span>
-        <p className="text-xs text-muted-foreground">Online</p>
-      </div>
+const BotWelcome = () => (
+  <div className="flex flex-col items-center justify-center h-full text-center p-8">
+    <div className="bg-primary/20 rounded-full p-4 mb-4">
+      <Bot className="h-10 w-10 text-primary" />
     </div>
+    <h2 className="text-3xl font-bold font-headline mb-2 text-foreground">How can I help you today?</h2>
+    <p className="text-muted-foreground max-w-md">
+      I am a friendly and helpful chatbot assistant. My name is Chatter.
+      Start a conversation and I'll do my best to provide you with useful information.
+    </p>
   </div>
 );
+
 
 export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isSending, setIsSending] = useState(false);
   const scrollViewportRef = useRef<HTMLDivElement>(null);
+  
+  const [initialTimestamp] = useState(new Date());
 
   useEffect(() => {
+    // Set initial message timestamp on client-side to avoid hydration mismatch
     setMessages([
-      {
-        id: '1',
-        text: "Hello! I'm Chatter, your friendly chatbot assistant. How can I help you today?",
-        sender: 'other',
-        avatar: 'https://picsum.photos/id/1/100/100',
-        name: 'Chatter',
-        timestamp: format(new Date(), 'p')
-      }
+      // No initial message, user will see the welcome screen
     ]);
   }, []);
 
@@ -73,7 +62,23 @@ export default function ChatPage() {
       timestamp: format(new Date(), 'p'),
     };
 
-    const updatedMessages = [...messages, newMessage];
+    let updatedMessages;
+
+    // Add bot's welcome message if this is the first message
+    if(messages.length === 0) {
+      const botWelcomeMessage: Message = {
+        id: '1',
+        text: "Hello! I'm Chatter, your friendly chatbot assistant. How can I help you today?",
+        sender: 'other',
+        avatar: 'https://picsum.photos/id/1/100/100',
+        name: 'Chatter',
+        timestamp: format(new Date(), 'p')
+      };
+      updatedMessages = [botWelcomeMessage, newMessage];
+    } else {
+      updatedMessages = [...messages, newMessage];
+    }
+    
     setMessages(updatedMessages);
 
     // Auto-scroll after state update
@@ -115,24 +120,26 @@ export default function ChatPage() {
   
   return (
     <div className="flex h-screen w-full flex-col bg-background">
-      <header className="flex h-20 items-center justify-between border-b px-4 md:px-6 shrink-0 bg-card">
-        <h1 className="font-headline text-2xl font-bold text-primary">Chatterbox</h1>
-        <BotStatus />
-      </header>
-
-      <main className="flex-1 overflow-hidden">
-        <ScrollArea className="h-full" viewportRef={scrollViewportRef}>
-          <div className="p-4 md:p-6 space-y-6">
-            {messages.map((message) => (
-              <MessageBubble key={message.id} message={message} />
-            ))}
-          </div>
-        </ScrollArea>
+      <main className="flex-1 overflow-hidden relative">
+        {messages.length === 0 ? (
+          <BotWelcome />
+        ) : (
+          <ScrollArea className="h-full" viewportRef={scrollViewportRef}>
+            <div className="p-4 md:p-6 space-y-6 max-w-3xl mx-auto">
+              {messages.map((message) => (
+                <MessageBubble key={message.id} message={message} />
+              ))}
+            </div>
+          </ScrollArea>
+        )}
       </main>
 
-      <footer className="border-t p-4 bg-card">
-        <div className="max-w-3xl mx-auto">
+      <footer className="border-t p-4 bg-background">
+        <div className="max-w-2xl mx-auto">
           <MessageInput onSendMessage={handleSendMessage} isSending={isSending} />
+          <p className="text-xs text-muted-foreground text-center mt-2">
+            Chatter can make mistakes. Consider checking important information.
+          </p>
         </div>
       </footer>
     </div>

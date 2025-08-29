@@ -4,6 +4,7 @@
 import type { FC } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { Bot, User } from 'lucide-react';
 
 export type Message = {
   id: string;
@@ -24,36 +25,27 @@ export const MessageBubble: FC<MessageBubbleProps> = ({ message }) => {
 
   return (
     <div className={cn(
-      "flex items-start gap-3 w-full animate-in fade-in-20 slide-in-from-bottom-4 duration-300",
-      isMine && "justify-end"
+      "flex items-start gap-4 w-full animate-in fade-in-20 slide-in-from-bottom-4 duration-300"
     )}>
-      {!isMine && (
-        <Avatar className="h-8 w-8">
-          <AvatarImage src={message.avatar} alt={message.name} data-ai-hint="avatar person" />
-          <AvatarFallback>{avatarInitials}</AvatarFallback>
-        </Avatar>
-      )}
+      <Avatar className="h-8 w-8 bg-card p-1.5">
+        {isMine ? (
+          <User className="text-foreground" />
+        ) : (
+          <Bot className="text-foreground" />
+        )}
+      </Avatar>
+      
       <div className={cn(
-        "max-w-md rounded-lg p-3 shadow-sm",
-        isMine
-          ? "bg-primary text-primary-foreground"
-          : "bg-card"
+        "flex-1 space-y-1"
       )}>
-        {!isMine && <p className="text-xs font-semibold mb-1">{message.name}</p>}
-        <p className="text-sm">{message.text}</p>
-        <p className={cn(
-          "text-xs mt-1",
-          isMine ? "text-primary-foreground/70" : "text-muted-foreground/80"
+        <p className="font-bold text-sm">{isMine ? "You" : "Chatter"}</p>
+        <div className={cn(
+          "max-w-full rounded-lg p-0",
+          isMine ? "" : "bg-card"
         )}>
-          {message.timestamp}
-        </p>
+          <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.text}</p>
+        </div>
       </div>
-      {isMine && (
-        <Avatar className="h-8 w-8">
-          <AvatarImage src={message.avatar} alt={message.name} data-ai-hint="avatar person" />
-          <AvatarFallback>{avatarInitials}</AvatarFallback>
-        </Avatar>
-      )}
     </div>
   );
 };
