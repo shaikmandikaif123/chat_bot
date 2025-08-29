@@ -8,90 +8,16 @@ import { MessageInput } from '@/components/chat/MessageInput';
 import { cn } from "@/lib/utils";
 import { format } from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
+import { generateBotResponse } from "@/ai/flows/generate-bot-response";
 
-const initialMessagesData: Omit<Message, 'timestamp' | 'id'>[] = [
-  {
-    text: "Hey Alex! Just wanted to check in. How's the project coming along?",
-    sender: 'other',
-    avatar: 'https://picsum.photos/id/1027/100/100',
-    name: 'Jane Smith',
-  },
-  {
-    text: "Hey Jane! It's going well. Just wrapping up the UI for the chat window. The new color scheme looks great.",
-    sender: 'me',
-    avatar: 'https://picsum.photos/id/433/100/100',
-    name: 'Alex Doe',
-  },
-  {
-    text: "Awesome! Can't wait to see it. Let me know if you need another pair of eyes on it.",
-    sender: 'other',
-    avatar: 'https://picsum.photos/id/1027/100/100',
-    name: 'Jane Smith',
-  },
-  {
-    text: "Sounds good. I'll send it over in a bit. I'm having some trouble with the responsive layout on smaller screens. Any ideas?",
-    sender: 'me',
-    avatar: 'https://picsum.photos/id/433/100/100',
-    name: 'Alex Doe',
-  },
-  {
-    text: 'For sure. Maybe we can hop on a quick call to debug it together. I\'m free in about 30 minutes.',
-    sender: 'other',
-    avatar: 'https://picsum.photos/id/1027/100/100',
-    name: 'Jane Smith',
-  },
-  {
-    text: 'Perfect, that works for me. Speak to you then!',
-    sender: 'me',
-    avatar: 'https://picsum.photos/id/433/100/100',
-    name: 'Alex Doe',
-  },
-  {
-    text: 'Great! By the way, have you seen the latest designs for the dashboard?',
-    sender: 'other',
-    avatar: 'https://picsum.photos/id/1027/100/100',
-    name: 'Jane Smith',
-  },
-  {
-    text: 'Not yet, send them over! I\'m excited to see what you\'ve come up with.',
-    sender: 'me',
-    avatar: 'https://picsum.photos/id/433/100/100',
-    name: 'Alex Doe',
-  },
-  {
-    text: 'Just sent them. Let me know what you think. I tried to incorporate the new branding.',
-    sender: 'other',
-    avatar: 'https://picsum.photos/id/1027/100/100',
-    name: 'Jane Smith',
-  },
-  {
-    text: 'Wow, these look amazing! The data visualizations are so much clearer now. Great job!',
-    sender: 'me',
-    avatar: 'https://picsum.photos/id/433/100/100',
-    name: 'Alex Doe',
-  },
-  {
-    text: 'Thanks! I\'m glad you like them. I was a bit worried about the color contrast.',
-    sender: 'other',
-    avatar: 'https://picsum.photos/id/1027/100/100',
-    name: 'Jane Smith',
-  },
-  {
-    text: 'The contrast is perfect. It\'s very accessible. I\'ll start implementing this tomorrow morning.',
-    sender: 'me',
-    avatar: 'https://picsum.photos/id/433/100/100',
-    name: 'Alex Doe',
-  },
-];
-
-const UserStatus = () => (
+const BotStatus = () => (
   <div className="flex items-center gap-3">
     <Avatar>
-      <AvatarImage src="https://picsum.photos/id/433/100/100" alt="Alex Doe" data-ai-hint="profile" />
-      <AvatarFallback>AD</AvatarFallback>
+      <AvatarImage src="https://picsum.photos/id/1/100/100" alt="Chatter" data-ai-hint="avatar robot" />
+      <AvatarFallback>C</AvatarFallback>
     </Avatar>
     <div>
-      <p className="font-semibold text-foreground">Alex Doe</p>
+      <p className="font-semibold text-foreground">Chatter</p>
       <div className="flex items-center gap-1.5">
         <span className="relative flex h-2.5 w-2.5">
           <span className={cn(
@@ -112,13 +38,16 @@ export default function ChatPage() {
   const scrollViewportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const now = new Date();
-    const loadedMessages = initialMessagesData.map((message, index) => ({
-      ...message,
-      id: String(index + 1),
-      timestamp: format(new Date(now.getTime() - (initialMessagesData.length - index) * 60000), 'p')
-    }));
-    setMessages(loadedMessages);
+    setMessages([
+      {
+        id: '1',
+        text: "Hello! I'm Chatter, your friendly chatbot assistant. How can I help you today?",
+        sender: 'other',
+        avatar: 'https://picsum.photos/id/1/100/100',
+        name: 'Chatter',
+        timestamp: format(new Date(), 'p')
+      }
+    ]);
   }, []);
 
   const scrollToBottom = () => {
@@ -133,32 +62,62 @@ export default function ChatPage() {
     }
   }, [messages]);
   
-  const handleSendMessage = (text: string) => {
+  const handleSendMessage = async (text: string) => {
     setIsSending(true);
     const newMessage: Message = {
       id: String(Date.now()),
       text,
       sender: 'me',
       avatar: 'https://picsum.photos/id/433/100/100',
-      name: 'Alex Doe',
+      name: 'You',
       timestamp: format(new Date(), 'p'),
     };
-    
-    // Simulate API call
-    setTimeout(() => {
-      setMessages(prev => [...prev, newMessage]);
+
+    const updatedMessages = [...messages, newMessage];
+    setMessages(updatedMessages);
+
+    // Auto-scroll after state update
+    setTimeout(scrollToBottom, 0);
+
+    const history = updatedMessages.map(m => ({
+      role: m.sender === 'me' ? 'user' as const : 'model' as const,
+      content: [{text: m.text}],
+    }));
+
+    try {
+      const botResponse = await generateBotResponse({ history });
+
+      const botMessage: Message = {
+        id: String(Date.now() + 1),
+        text: botResponse.response,
+        sender: 'other',
+        avatar: 'https://picsum.photos/id/1/100/100',
+        name: 'Chatter',
+        timestamp: format(new Date(), 'p'),
+      };
+      setMessages(prev => [...prev, botMessage]);
+    } catch (error) {
+      console.error("Error getting bot response:", error);
+      const errorMessage: Message = {
+        id: String(Date.now() + 1),
+        text: "Sorry, I'm having a little trouble thinking right now. Please try again in a moment.",
+        sender: 'other',
+        avatar: 'https://picsum.photos/id/1/100/100',
+        name: 'Chatter',
+        timestamp: format(new Date(), 'p'),
+      };
+      setMessages(prev => [...prev, errorMessage]);
+    } finally {
       setIsSending(false);
-      
-      // Auto-scroll after state update
       setTimeout(scrollToBottom, 0);
-    }, 500);
+    }
   };
   
   return (
     <div className="flex h-screen w-full flex-col bg-background">
       <header className="flex h-20 items-center justify-between border-b px-4 md:px-6 shrink-0 bg-card">
         <h1 className="font-headline text-2xl font-bold text-primary">Chatterbox</h1>
-        <UserStatus />
+        <BotStatus />
       </header>
 
       <main className="flex-1 overflow-hidden">

@@ -20,8 +20,8 @@ export type GenerateMessageSuggestionsInput = z.infer<typeof GenerateMessageSugg
 
 const GenerateMessageSuggestionsOutputSchema = z.object({
   suggestions: z.array(
-    z.string().describe('A suggested phrase or word.')
-  ).describe('Suggested phrases or words based on the current input.')
+    z.string().describe('A suggested question or phrase.')
+  ).describe('Suggested questions or phrases to ask the chatbot.')
 });
 export type GenerateMessageSuggestionsOutput = z.infer<typeof GenerateMessageSuggestionsOutputSchema>;
 
@@ -33,7 +33,7 @@ const prompt = ai.definePrompt({
   name: 'generateMessageSuggestionsPrompt',
   input: {schema: GenerateMessageSuggestionsInputSchema},
   output: {schema: GenerateMessageSuggestionsOutputSchema},
-  prompt: `You are a chat assistant that helps users compose messages quickly. Given the current input in the chat window, suggest relevant phrases or words that the user might want to use next.  Provide 3-5 suggestions.
+  prompt: `You are a chatbot assistant that helps users figure out what to ask. Given the current input, suggest relevant questions or phrases the user could ask the chatbot. Provide 3-5 suggestions.
 
 Current input: {{{currentInput}}}
 
